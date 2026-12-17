@@ -611,8 +611,9 @@ function posterUrl(title) {
   return /^https:\/\//.test(p) ? p : '';
 }
 
-function posterImg(title, cls) {
-  const url = posterUrl(title);
+// Posters are only for numbered (Top 200) movies, never star-rated ones.
+function posterImg(title, cls, rank) {
+  const url = isStarRank(rank) ? '' : posterUrl(title);
   return url
     ? `<img class="${cls}" src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`
     : '';
@@ -776,7 +777,7 @@ function buildTable({ cols, rows }) {
         }
         case 'Title': {
           const tags = idx['Tags'] !== undefined ? (row[idx['Tags']] || '') : '';
-          return `<td class="col-title"><div class="title-wrap">${posterImg(val, 'poster')}` +
+          return `<td class="col-title"><div class="title-wrap">${posterImg(val, 'poster', row[idx['Rank']] || '')}` +
             `<div class="cell-title-text">${esc(val)}${renderTags(tags)}</div></div></td>`;
         }
         case 'Year':         return `<td class="col-year">${esc(val)}</td>`;
@@ -794,7 +795,7 @@ function buildTable({ cols, rows }) {
     const extras = (note ? reviewBlock(note, row[idx['Title']]) : '') + rankHistoryBlock(row[idx['Title']]);
     if (extras) {
       body += `<tr class="notes-row"><td></td>` +
-        `<td colspan="${colCount - 1}" class="col-notes poster-notes">${extras}</td></tr>`;
+        `<td colspan="${colCount - 1}" class="col-notes${isStarRank(row[idx['Rank']] || '') ? '' : ' poster-notes'}">${extras}</td></tr>`;
     }
   }
 
@@ -845,7 +846,7 @@ function buildCards({ cols, rows }) {
     html += `<div class="card">
       <div class="card-header">
         <div class="${rankClass}"${rankTitle}>${isStarRank(rank) ? renderStars(rank) : esc(rank) + (cardArrow ? ' ' + cardArrow : '')}</div>
-        ${posterImg(title, 'card-poster')}
+        ${posterImg(title, 'card-poster', rank)}
         <div class="card-body">
           <div class="card-title">${esc(title)}</div>
           ${secondary ? `<div class="card-secondary">${esc(secondary)}</div>` : ''}
