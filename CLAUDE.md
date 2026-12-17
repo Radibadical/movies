@@ -98,7 +98,7 @@ One spreadsheet, multiple tabs managed by `WORKSHEET_NAMES` in `bot.py`.
 
 **Rank column — two zones per sheet:**
 - **Numbered ranks (1–200)**: stored inside a Google Sheets Table object. Inserting within this range via `insertDimension` automatically expands the table.
-- **Star ratings**: regular rows below the table, separated by a blank row. Format: `★ ★ ★ ★ ✮` (full stars + optional `✮` half-star, space-separated). Valid values: 5, 4.5, 4, 3.5, 3, 2.5, 2.
+- **Star ratings**: regular rows below the table, separated by a blank row. Format: `★ ★ ★ ★ ✮` (full stars + optional `✮` half-star, space-separated). Valid values: 0 to 5 in half steps; zero is stored as `☆` (blank means unrated).
 - Sort order: numbered ranks ascending first, then star ratings descending, then alphabetical within the same star value.
 - Blank Rank cells (the separator row) are skipped during insertion scans — handled by `if r and _rank_sort_key(r) >= new_key`.
 
@@ -330,7 +330,7 @@ this way.
 ### Rank helpers (bot.py)
 
 ```python
-VALID_STAR_VALS: frozenset[float] = frozenset({2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0})
+VALID_STAR_VALS: frozenset[float] = frozenset(n / 2 for n in range(11))
 
 def _stars_to_str(val: float) -> str:
     # "★ ★ ★ ★ ✮" for 4.5, etc.
