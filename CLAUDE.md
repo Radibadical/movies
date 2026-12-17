@@ -175,7 +175,7 @@ that doesn't show up in the menu.
 The **Genre** column (from OMDb) covers high-level genre. The **Tags** column covers
 everything else, split into three types:
 
-- **Vibe** — how the movie feels (e.g. Dark, Absurdist, Surrealist, Satirical). All
+- **Vibe** — how the movie feels (e.g. Dark, Absurd, Surreal, Satirical). All
   Vibe tags render in one shared color (blue).
 - **Style** — how it's made (e.g. Lynchian, atmospheric). All Style tags render in
   one shared color (pink). Empty until tags are added via `/newtag`.
