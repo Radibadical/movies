@@ -43,6 +43,8 @@ def parse_rating(rank: str) -> float | None:
     rank = rank.strip()
     if rank.isdigit():
         return 5.0
+    if rank == "☆":
+        return 0.0
     stars = rank.count("★") + (0.5 if "✮" in rank else 0)
     return stars if stars > 0 else None
 
@@ -80,7 +82,8 @@ def build_rows(ss) -> tuple[list[dict], list[tuple[str, str]]]:
             "Title": title,
             "Year": clean_year(str(row.get("Year", ""))),
             "Directors": str(row.get("Director", "")).strip(),
-            "Rating": f"{rating:g}",
+            # Letterboxd's lowest rating is 0.5, so zero stars is sent unrated.
+            "Rating": f"{rating:g}" if rating else "",
             "WatchedDate": date,
             "Review": str(row.get("Notes", "")).strip(),
         })

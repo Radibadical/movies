@@ -299,19 +299,31 @@ def _send_chunked(lines: list[str], separator: str = "\n") -> list[str]:
 #   - Integers 1–200: numbered positional rank (implicitly all 5-star tier)
 #   - Star strings like "★ ★ ★ ★ ✮": personal rating for sub-200 movies
 #
-# Valid star values: 2, 2.5, 3, 3.5, 4, 4.5, 5
-# Star string format: "★" per full star, "✮" for the half, space-separated
+# Valid star values: 0 to 5 in half steps
+# Star string format: "★" per full star, "✮" for the half, space-separated;
+# zero stars is "☆" (an empty cell means unrated)
 # ---------------------------------------------------------------------------
 
-VALID_STAR_VALS: frozenset[float] = frozenset({2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0})
+VALID_STAR_VALS: frozenset[float] = frozenset(n / 2 for n in range(11))
+ZERO_STARS = "☆"
 
 
 def _stars_to_str(val: float) -> str:
     """Convert a numeric star value to the sheet string format."""
+    if val == 0:
+        return ZERO_STARS
     parts = ["★"] * int(val)
     if val % 1:
         parts.append("✮")
     return " ".join(parts)
+
+
+def _star_value(s: str) -> float | None:
+    """Star count of a sheet rank string, or None if it isn't a star rating."""
+    if s.strip() == ZERO_STARS:
+        return 0.0
+    val = s.count("★") + (0.5 if "✮" in s else 0.0)
+    return val or None
 
 
 def _rank_sort_key(s: str) -> tuple[int, float]:
@@ -319,10 +331,9 @@ def _rank_sort_key(s: str) -> tuple[int, float]:
     s = s.strip()
     if s.isdigit():
         return (0, int(s))
-    full = s.count("★")
-    half = 0.5 if "✮" in s else 0.0
-    if full or half:
-        return (1, -(full + half))
+    stars = _star_value(s)
+    if stars is not None:
+        return (1, -stars)
     return (2, 0.0)  # unrecognised — sort last
 
 
@@ -331,10 +342,9 @@ def _rank_sort_key_with_title(rank_val: str, title: str) -> tuple:
     s = rank_val.strip()
     if s.isdigit():
         return (0, int(s), "")
-    full = s.count("★")
-    half = 0.5 if "✮" in s else 0.0
-    if full or half:
-        return (1, -(full + half), title.strip().lower())
+    stars = _star_value(s)
+    if stars is not None:
+        return (1, -stars, title.strip().lower())
     return (2, 0.0, "")
 
 
@@ -348,10 +358,9 @@ def _reorder_group_key(rank_val: str, title: str) -> tuple:
         return (0, int(s), "")
     if not s:
         return (1, 0.0, "")
-    full = s.count("★")
-    half = 0.5 if "✮" in s else 0.0
-    if full or half:
-        return (2, -(full + half), title.strip().lower())
+    stars = _star_value(s)
+    if stars is not None:
+        return (2, -stars, title.strip().lower())
     return (3, 0.0, "")
 
 

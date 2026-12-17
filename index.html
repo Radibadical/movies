@@ -469,7 +469,7 @@ const TABLE_COLS = [
 const PAGES = {
   top100:  r => { const n = parseInt(r, 10); return Number.isInteger(n) && n >= 1   && n <= 100; },
   top200:  r => { const n = parseInt(r, 10); return Number.isInteger(n) && n >= 101 && n <= 200; },
-  starred: r => r.includes('★') || r.includes('✮'),
+  starred: r => isStarRank(r),
   history: () => false, // rendered separately
 };
 
@@ -688,12 +688,13 @@ function esc(s) {
 }
 
 function isStarRank(val) {
-  return val.includes('★') || val.includes('✮');
+  return val.includes('★') || val.includes('✮') || val.includes('☆');
 }
 
 function renderStars(val) {
   return val.split(' ').map(ch => {
     if (ch === '★') return '★';
+    if (ch === '☆') return '☆';
     if (ch === '✮') return '<span class="half-star">★</span>';
     return '';
   }).join(' ');
@@ -702,7 +703,8 @@ function renderStars(val) {
 function starLabel(val) {
   const full = (val.match(/★/g) || []).length;
   const half = val.includes('✮');
-  return half ? `${full}½ Stars` : `${full} Stars`;
+  if (half) return full ? `${full}½ Stars` : '½ Star';
+  return full === 1 ? '1 Star' : `${full} Stars`;
 }
 
 function getFiltered(rows, idx, displayCols, notesIdx) {
