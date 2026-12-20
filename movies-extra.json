@@ -107,6 +107,9 @@
  "clerks": {
   "poster": "https://m.media-amazon.com/images/M/MV5BYzcwZTU5NzMtMGIxYi00NjRhLThkYTItNjhlYWQ0MjdhYWFmXkEyXkFqcGc@._V1_QL75_UX380_CR0,4,380,562_.jpg"
  },
+ "come and see": {
+  "poster": "https://m.media-amazon.com/images/M/MV5BNDlkZmVkZDAtZGFmMS00OWIzLWJkY2YtNWE5NjNhNjhiZGE3XkEyXkFqcGc@._V1_QL75_UX380_CR0,10,380,562_.jpg"
+ },
  "contempt": {
   "poster": "https://m.media-amazon.com/images/M/MV5BMjJlMzdmNGQtMTMxZi00ZTE0LWIxNWYtYmE3NTZlYWQwNmExXkEyXkFqcGc@._V1_QL75_UX380_CR0,1,380,562_.jpg"
  },
@@ -121,6 +124,9 @@
  },
  "die hard": {
   "poster": "https://m.media-amazon.com/images/M/MV5BMGNlYmM1NmQtYWExMS00NmRjLTg5ZmEtMmYyYzJkMzljYWMxXkEyXkFqcGc@._V1_QL75_UX380_CR0,4,380,562_.jpg"
+ },
+ "donnie darko": {
+  "poster": "https://m.media-amazon.com/images/M/MV5BMWE3NTYzZmEtM2U5MS00MDZhLTk2ZTQtZTgzNjg0ZGQ5ZjM0XkEyXkFqcGc@._V1_QL75_UX380_CR0,4,380,562_.jpg"
  },
  "double indemnity": {
   "poster": "https://m.media-amazon.com/images/M/MV5BM2YwNjZlZDktNTlmNS00ODQwLWJmNmUtYmE1NTBhYjc1YTY5XkEyXkFqcGc@._V1_QL75_UX380_CR0,7,380,562_.jpg"
@@ -220,6 +226,9 @@
  },
  "inglourious basterds": {
   "poster": "https://m.media-amazon.com/images/M/MV5BODZhMWJlNjYtNDExNC00MTIzLTllM2ItOGQ2NGVjNDQ3MzkzXkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg"
+ },
+ "jacob's ladder": {
+  "poster": "https://m.media-amazon.com/images/M/MV5BNjUwMTU2ODgxOF5BMl5BanBnXkFtZTgwMjU1NTk4NjE@._V1_QL75_UY562_CR1,0,380,562_.jpg"
  },
  "jaws": {
   "poster": "https://m.media-amazon.com/images/M/MV5BYjViNDQzNmUtYzkxZi00NTk5LTljMmItYjJlZmZkODIxNjU1XkEyXkFqcGc@._V1_QL75_UX380_CR0,10,380,562_.jpg"
@@ -331,6 +340,9 @@
  },
  "paris, texas": {
   "poster": "https://m.media-amazon.com/images/M/MV5BYWY5YzE4YmUtZWFhMS00YjYxLWI5ZGUtNDEyNmMzNDVjMGEwXkEyXkFqcGc@._V1_QL75_UX380_CR0,12,380,562_.jpg"
+ },
+ "paterson": {
+  "poster": "https://m.media-amazon.com/images/M/MV5BMTUzODA4Nzk0OF5BMl5BanBnXkFtZTgwNzE1MDIwMDI@._V1_QL75_UX380_CR0,2,380,562_.jpg"
  },
  "pee-wee's big adventure": {
   "poster": "https://m.media-amazon.com/images/M/MV5BYTQ2ZTUzZjktMWVmNC00MzBmLTg1ZjMtYzQyNmE1YzY1MDFiXkEyXkFqcGc@._V1_QL75_UX380_CR0,7,380,562_.jpg"
@@ -572,6 +584,9 @@
  "tokyo story": {
   "poster": "https://m.media-amazon.com/images/M/MV5BODdkNzcxZjItMDU2Yy00Y2JlLWFkYTQtNzIwM2Q4MWU5MTU2XkEyXkFqcGc@._V1_QL75_UY562_CR5,0,380,562_.jpg"
  },
+ "touch of evil": {
+  "poster": "https://m.media-amazon.com/images/M/MV5BYzBkNTQzODUtNzcxMy00ZGNhLThmOWMtMTcyYzY4ZTU2NDM3XkEyXkFqcGc@._V1_QL75_UX380_CR0,13,380,562_.jpg"
+ },
  "training day": {
   "poster": "https://m.media-amazon.com/images/M/MV5BMjRlNjUwOGYtNGQxZS00ZjhkLTg0NDgtYjcwNzZlNDU2YjBlXkEyXkFqcGc@._V1_QL75_UX380_CR0,4,380,562_.jpg"
  },
@@ -599,8 +614,14 @@
  "videodrome": {
   "poster": "https://m.media-amazon.com/images/M/MV5BOTI0NDVlMjMtNWI5Yi00ZWM0LTg4NWUtNGRkYjU5NTBkZjVkXkEyXkFqcGc@._V1_QL75_UX380_CR0,4,380,562_.jpg"
  },
+ "wild strawberries": {
+  "poster": "https://m.media-amazon.com/images/M/MV5BNWNiMjQ1M2YtZjQyMi00MmY5LTk3OGUtZDhiMjUxZmJjODE2XkEyXkFqcGc@._V1_QL75_UY562_CR2,0,380,562_.jpg"
+ },
  "winchester '73": {
   "poster": "https://m.media-amazon.com/images/M/MV5BMzVhODc1YjYtODdjNC00NzkwLWExNTUtMDAwOTJhZDM0ZDYxXkEyXkFqcGc@._V1_QL75_UX380_CR0,4,380,562_.jpg"
+ },
+ "winter light": {
+  "poster": "https://m.media-amazon.com/images/M/MV5BYzY2OWYwYzgtNzVkOS00ZTdjLTg5NWUtYTY0YzdiYmM4NTlmXkEyXkFqcGc@._V1_QL75_UX380_CR0,8,380,562_.jpg"
  },
  "y tu mamá también": {
   "poster": "https://m.media-amazon.com/images/M/MV5BNTRmZmNlMjktZDRkMi00OGNjLWJkZGUtMDljNDViMGE3MjNhXkEyXkFqcGc@._V1_QL75_UY562_CR1,0,380,562_.jpg"
