@@ -7,6 +7,7 @@ import logging
 import os
 import random
 import re
+import unicodedata
 
 import gspread
 import requests
@@ -203,6 +204,25 @@ def _help_text() -> str:
 # Helpers
 # ---------------------------------------------------------------------------
 
+
+_QUOTE_MAP = str.maketrans({
+    "\u2018": "'", "\u2019": "'", "\u02bc": "'", "\u2032": "'", "`": "'",
+    "\u201c": '"', "\u201d": '"',
+    "\u2013": "-", "\u2014": "-", "\u2212": "-",
+    "\u00a0": " ",
+})
+
+
+def _norm_title(s: str) -> str:
+    """Canonical form for comparing titles: curly quotes/dashes become plain
+    ones, accents and case are ignored, repeated whitespace collapses.
+    Phone keyboards turn ' into a curly apostrophe, so an exact comparison
+    misses titles like Jacob's Ladder."""
+    s = unicodedata.normalize("NFKD", s.translate(_QUOTE_MAP))
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    return " ".join(s.casefold().split())
+
+
 def html(text: str) -> str:
     """Escape special characters for Telegram HTML messages."""
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
@@ -215,7 +235,7 @@ def get_spreadsheet():
 def _search_all_sheets(ss, title: str) -> list[tuple[str, int, list[str], list[str]]]:
     """Exact title match (case-insensitive) across all managed worksheets.
     Returns list of (ws_name, row_num, padded_row, headers)."""
-    title_lower = title.strip().lower()
+    title_lower = _norm_title(title)
     results = []
     for ws_name in WORKSHEET_NAMES:
         try:
@@ -231,7 +251,7 @@ def _search_all_sheets(ss, title: str) -> list[tuple[str, int, list[str], list[s
         col_index = {h: i for i, h in enumerate(headers)}
         for i, row in enumerate(all_values[1:], start=2):
             padded = row + [""] * max(0, len(headers) - len(row))
-            if padded[col_index["Title"]].strip().lower() == title_lower:
+            if _norm_title(padded[col_index["Title"]]) == title_lower:
                 results.append((ws_name, i, padded, headers))
     return results
 
@@ -812,7 +832,7 @@ async def cmd_addwatch(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if "Title" in col_index:
         for row in all_values[1:]:
             padded = row + [""] * max(0, len(headers) - len(row))
-            if padded[col_index["Title"]].strip().lower() == canonical_title.lower():
+            if _norm_title(padded[col_index["Title"]]) == _norm_title(canonical_title):
                 await update.message.reply_text(f"'{canonical_title}' is already in {target_tab}.")
                 return
 
@@ -879,11 +899,11 @@ async def cmd_rank(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("Movies sheet is missing required columns.")
         return
 
-    title_lower = title.lower()
+    title_lower = _norm_title(title)
     match = None
     for i, row in enumerate(all_values[1:], start=2):
         padded = row + [""] * max(0, len(headers) - len(row))
-        if padded[col_index["Title"]].strip().lower() == title_lower:
+        if _norm_title(padded[col_index["Title"]]) == title_lower:
             match = (i, padded[col_index["Rank"]].strip(), padded[col_index["Title"]].strip())
             break
 
@@ -1076,7 +1096,7 @@ async def cmd_watched(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     watch_tabs = [w for w in WORKSHEET_NAMES if WATCH_LIST_KEYWORD in w]
-    title_lower = title.lower()
+    title_lower = _norm_title(title)
     removed_from = []
     saved_row_data: dict = {}
 
@@ -1094,7 +1114,7 @@ async def cmd_watched(update: Update, context: ContextTypes.DEFAULT_TYPE):
             continue
         for i, row in enumerate(all_values[1:], start=2):
             padded = row + [""] * max(0, len(headers) - len(row))
-            if padded[col_index["Title"]].strip().lower() == title_lower:
+            if _norm_title(padded[col_index["Title"]]) == title_lower:
                 if not saved_row_data:
                     for field in ["Title", "Year", "Director", "Country", "Genre", "IMDB Rating", "Metascore"]:
                         if field in col_index:
@@ -1138,7 +1158,7 @@ async def cmd_watched(update: Update, context: ContextTypes.DEFAULT_TYPE):
             if "Title" in col_index:
                 for i, row in enumerate(all_values[1:], start=2):
                     padded = row + [""] * max(0, len(headers) - len(row))
-                    if padded[col_index["Title"]].strip().lower() == canonical_title.lower():
+                    if _norm_title(padded[col_index["Title"]]) == _norm_title(canonical_title):
                         existing_row_num = i
                         break
 
@@ -1619,7 +1639,7 @@ async def cmd_rankhistory(update: Update, context: ContextTypes.DEFAULT_TYPE):
         for row in all_values[1:]:
             padded = row + [""] * max(0, len(all_values[0]) - len(row))
             if (padded[ci.get("Type", 1)] != "Rank Changed"
-                    or padded[ci.get("Title", 2)].strip().lower() != title.lower()):
+                    or _norm_title(padded[ci.get("Title", 2)]) != _norm_title(title)):
                 continue
             parsed = _parse_rank_change(padded[ci.get("Detail", 3)])
             if parsed:
@@ -1672,7 +1692,7 @@ async def cmd_notehistory(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(f"Could not connect to sheet: {err}")
         return
 
-    title_lower = title.lower()
+    title_lower = _norm_title(title)
     try:
         all_values = ss.worksheet(LOG_TAB).get_all_values()
     except gspread.WorksheetNotFound:
@@ -1687,7 +1707,7 @@ async def cmd_notehistory(update: Update, context: ContextTypes.DEFAULT_TYPE):
         for row in all_values[1:]:
             padded = row + [""] * max(0, len(all_values[0]) - len(row))
             if (padded[ci.get("Type", 1)] == NOTE_REPLACED
-                    and padded[ci.get("Title", 2)].strip().lower() == title_lower):
+                    and _norm_title(padded[ci.get("Title", 2)]) == title_lower):
                 old_notes.append((padded[ci.get("Date", 0)], padded[ci.get("Detail", 3)]))
 
     current = ""
@@ -1753,9 +1773,9 @@ def _write_queue(ws, rows: list[list[str]]) -> None:
 
 def _queue_position(rows: list[list[str]], title: str) -> int | None:
     """0-based index of a title in the queue (case-insensitive), or None."""
-    t = title.strip().lower()
+    t = _norm_title(title)
     for i, r in enumerate(rows):
-        if r[1].strip().lower() == t:
+        if _norm_title(r[1]) == t:
             return i
     return None
 

@@ -211,6 +211,12 @@ on the web UI on next page load, no `index.html` edit required. (This was a real
 `/newtag Atmospheric | style` didn't show pink until a hardcoded JS set was hand-updated —
 that's what led to switching to a live `tags.json` fetch instead of a duplicated map.)
 
+### Title matching
+Every title comparison in `bot.py` goes through `_norm_title()`: curly quotes/dashes become
+plain ones, accents and case are ignored, whitespace collapses. A phone keyboard turns `'`
+into `’`, which used to make `/rank Jacob’s Ladder` miss the sheet's `Jacob's Ladder` and add
+a duplicate row via the OMDb fallback. Use `_norm_title` for any new title comparison.
+
 ### `/find` behaviour
 Searches every worksheet in the spreadsheet (including History) via `ss.worksheets()`,
 not just `WORKSHEET_NAMES`. Matches any cell in each row, not just the Title column.
