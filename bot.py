@@ -182,6 +182,7 @@ def _help_text() -> str:
         "/watched <code>&lt;title&gt; [| note [| rank [| tag]]]</code> — Move from Watch List to Movies; adds directly if not on Watch List\n\n"
         "/tag <code>&lt;title&gt; | &lt;tag&gt;</code> — Add a tag to a movie's Tags field (appends; comma-separated)\n\n"
         "/untag <code>&lt;title&gt; | &lt;tag&gt;</code> — Remove a tag from a movie's Tags field\n\n"
+        "/cleantags — Fix tag capitalization and remove duplicate tags\n\n"
         "/newtag <code>&lt;name&gt;</code> — Register a new tag (colour is picked for you)\n\n"
         "/addwatch <code>&lt;title&gt; [| tag]</code> — Add to Watch List; use <code>tv</code> as tag for TV Watch List\n"
         f"  Tags: {html(', '.join(VALID_TAGS))}\n\n"
@@ -2064,6 +2065,51 @@ async def cmd_untag(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 
+def _clean_tag_cell(cell: str, canon: dict[str, str]) -> str:
+    """Spell each tag the standard way and drop repeats. canon maps _norm_title(tag) → spelling."""
+    tags = [t.strip() for t in cell.split(",") if t.strip()]
+    return ", ".join(dict.fromkeys(canon.get(_norm_title(t), t) for t in tags))
+
+
+async def cmd_cleantags(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/cleantags — Standardize tag capitalization and remove duplicate tags on every sheet."""
+    try:
+        sheets = []
+        for ws in get_spreadsheet().worksheets():
+            rows = ws.get_all_values()
+            if rows and "Tags" in rows[0]:
+                sheets.append((ws, rows, rows[0].index("Tags")))
+
+        # Registered tags win; an unregistered one takes its first spelling seen.
+        canon = {_norm_title(t): t for t in VALID_TAGS}
+        for _, rows, col in sheets:
+            for row in rows[1:]:
+                for t in (row[col] if col < len(row) else "").split(","):
+                    if t.strip():
+                        canon.setdefault(_norm_title(t), t.strip())
+
+        changed = {}
+        for ws, rows, col in sheets:
+            cells = []
+            for row_num, row in enumerate(rows[1:], start=2):
+                old = row[col] if col < len(row) else ""
+                new = _clean_tag_cell(old, canon)
+                if new != ", ".join(t.strip() for t in old.split(",") if t.strip()):
+                    cells.append(gspread.Cell(row_num, col + 1, new))
+            if cells:
+                ws.update_cells(cells)
+                changed[ws.title] = len(cells)
+    except Exception as err:
+        await update.message.reply_text(f"Tag cleanup failed: {html(str(err))}", parse_mode="HTML")
+        return
+
+    if not changed:
+        await update.message.reply_text("Tags are already tidy.")
+        return
+    summary = ", ".join(f"{name} ({n})" for name, n in changed.items())
+    await update.message.reply_text(f"Cleaned tags: {html(summary)}.", parse_mode="HTML")
+
+
 # ---------------------------------------------------------------------------
 # Entry point
 # ---------------------------------------------------------------------------
@@ -2080,6 +2126,7 @@ BOT_COMMANDS = [
     BotCommand("omdb", "OMDb lookup only, no sheet changes"),
     BotCommand("tag", "Add a tag to a movie"),
     BotCommand("untag", "Remove a tag from a movie"),
+    BotCommand("cleantags", "Fix tag capitalization and duplicates"),
     BotCommand("newtag", "Register a new tag"),
     BotCommand("note", "Add/update a movie's note"),
     BotCommand("notehistory", "Show a movie's note and earlier versions"),
@@ -2134,6 +2181,7 @@ def main():
     app.add_handler(CommandHandler("unqueue",   cmd_unqueue,   filters=user_filter))
     app.add_handler(CommandHandler("tag",       cmd_tag,       filters=user_filter))
     app.add_handler(CommandHandler("untag",     cmd_untag,     filters=user_filter))
+    app.add_handler(CommandHandler("cleantags", cmd_cleantags, filters=user_filter))
     app.add_handler(CommandHandler("newtag",    cmd_newtag,    filters=user_filter))
     app.add_handler(CommandHandler("random",    cmd_random,    filters=user_filter))
 

@@ -30,6 +30,7 @@ A personal movie tracking system built on Google Sheets, with a Telegram bot for
 | `/reorder` | Re-sort Movies by Rank after manual edits made directly in Google Sheets |
 | `/tag <title> | <tag>` | Append a tag to a movie's Tags field |
 | `/untag <title> | <tag>` | Remove a tag from a movie's Tags field |
+| `/cleantags` | Standardize tag capitalization and remove duplicate tags on every sheet |
 | `/newtag <name>` | Register a new tag (saved to `tags.json`); its color is picked automatically |
 | `/note <title> | <note>` | Add or update the Notes field; the previous note is saved to History |
 | `/notehistory <title>` | Show a movie's current note and every earlier version |

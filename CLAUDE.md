@@ -69,7 +69,7 @@ Full pass over the repo; nothing exploitable found. What was checked and what is
   the only inline handlers are static (`setPage('<constant id>')`, `onerror=this.remove()`).
   `clearTrend()`/`localStorage` trend hiding was removed. Any new interpolation of data into
   HTML must use `esc()` or a helper that does.
-- **Bot auth:** all 20 `CommandHandler`s use `filters.User(user_id=ALLOWED_USER_ID)`
+- **Bot auth:** all `CommandHandler`s use `filters.User(user_id=ALLOWED_USER_ID)`
   (re-check when adding a command); no `subprocess`/`eval`/`exec`/`pickle`; httpx logging
   stays at WARNING so the token never reaches the journal.
 - **Actions:** the poster workflow has only `contents: write` and uses the `OMDB_API_KEY`
@@ -155,6 +155,7 @@ that doesn't show up in the menu.
 | `/reorder` | Physically re-sort the Movies sheet by Rank; use after manual edits made directly in Google Sheets, which change history_trigger.gs logs but don't move the row |
 | `/tag <title> | <tag>` | Append a tag to a movie's Tags field across all sheets where it appears |
 | `/untag <title> | <tag>` | Remove a tag from a movie's Tags field across all sheets where it appears (case-insensitive match) |
+| `/cleantags` | On every tab with a Tags column, respell tags to match `tags.json` (unregistered ones to their first spelling seen) and drop repeats in a cell |
 | `/newtag <name>` | Register a new tag (persisted to `tags.json` as a `category` tag with a color picked from `TAG_PALETTE`; no type or hex to type, #64) |
 | `/note <title> | <note text>` | Add/update Notes field; the previous note is saved to History first |
 | `/notehistory <title>` | Show a movie's current note and every earlier version (newest replaced first) |
