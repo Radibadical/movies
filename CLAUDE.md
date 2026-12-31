@@ -90,6 +90,17 @@ Full pass over the repo; nothing exploitable found. What was checked and what is
   - `requirements.txt` uses `>=` lower bounds, no lockfile.
   - Sheet formula injection via `/note` etc. is accepted (owner-only), see Security above.
 
+### Security sweep (2026-12-31)
+- Clean: `.env` values (incl. the new TMDB key) and the service-account key appear nowhere in git
+  history or the bot's journal; all 21 `CommandHandler`s are owner-filtered; no `subprocess`/`eval`.
+- Fixed: `pip-audit` reported flaws in 8 venv packages (incl. cryptography, urllib3, pip); upgraded,
+  now clean. Previous versions: `~/movies-venv-freeze-20261231.txt`.
+- Fixed: tag backups and Letterboxd files on disk are now `chmod 600`.
+- Still open: GitHub secret scanning, push protection, Dependabot, branch protection (see above).
+- The venv was created under the old folder name, so `.venv/bin/pip` has a dead shebang; use
+  `.venv/bin/python -m pip`. Audit: install `pip-audit` in a throwaway venv and run it with
+  `--path` on `.venv`'s site-packages.
+
 ## Google Sheet structure
 
 One spreadsheet, multiple tabs managed by `WORKSHEET_NAMES` in `bot.py`.
@@ -208,7 +219,8 @@ CSV export) and builds `TAG_LOOKUP` — a lowercase-tag-name → `{type, color}`
 time. `renderTags()` reads that map: Vibe/Style tags get the shared `.tag-vibe`/`.tag-style`
 CSS class, Category tags get an inline `color-mix(in srgb, <hex> 18%, #0d1117)` background
 computed from their `tags.json` color, and anything not in the map falls back to
-`.tag-default` (grey). No manual sync — a tag added or reclassified via `/newtag` shows up
+`.tag-default` (grey). The bot only writes the local `tags.json`, so a tag added with `/newtag` stays grey on the site until
+that file is committed and pushed. Once pushed, it shows up
 on the web UI on next page load, no `index.html` edit required. (This was a real bug once:
 `/newtag Atmospheric | style` didn't show pink until a hardcoded JS set was hand-updated —
 that's what led to switching to a live `tags.json` fetch instead of a duplicated map.)
