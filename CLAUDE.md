@@ -22,6 +22,7 @@ All secrets live in `.env` (git-ignored). Never commit `.env` or `credentials.js
 | `OMDB_API_KEY` | OMDb API key (free tier: 1,000 req/day) |
 | `SHEET_NAME` | Exact name of the Google Sheet |
 | `TELEGRAM_BOT_TOKEN` | From @BotFather |
+| `TMDB_API_KEY` | Optional; v3 key or v4 token. Enables auto-tagging of new movies (also a repo secret for posters) |
 | `ALLOWED_USER_ID` | Telegram user ID; bot ignores all other users. **Required** — the bot exits at startup if it is missing/0 (it used to default to 0, which fails closed but silently) |
 
 `credentials.json` is a Google service-account key file. Both files are in `.gitignore`
@@ -211,6 +212,14 @@ computed from their `tags.json` color, and anything not in the map falls back to
 on the web UI on next page load, no `index.html` edit required. (This was a real bug once:
 `/newtag Atmospheric | style` didn't show pink until a hardcoded JS set was hand-updated —
 that's what led to switching to a live `tags.json` fetch instead of a duplicated map.)
+
+### Auto-tagging new movies
+When `/addwatch`, `/watched` or `/rank` adds a movie fetched from OMDb, `_auto_tags(imdbID)` reads
+its TMDB keywords and adds the tags in `TMDB_TAG_KEYWORDS`. Keywords were chosen by scoring them
+against the existing library (2026-12-31): TMDB's "absurd" keyword was too noisy, and Weird, WTF,
+Dark, Dudeist and personal tags are deliberately manual. Failures add no tags and never block the
+add. Don't log the exception text: it can contain the API key. `/watched` also carries a Watch
+List row's Tags over to Movies (it used to drop them).
 
 ### Title matching
 Every title comparison in `bot.py` goes through `_norm_title()`: curly quotes/dashes become
