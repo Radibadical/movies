@@ -8,7 +8,7 @@ A personal movie tracking system built on Google Sheets, with a Telegram bot for
 
 ## Automatic tags
 
-Set `TMDB_API_KEY` in `.env` and movies added by the bot are tagged from TMDB keywords (Christmas, Creature Feature, Body Horror, Surreal, Absurd, Satirical, Camp, So Bad It's Good).
+Set `TMDB_API_KEY` in `.env` and movies added by the bot are tagged from TMDB keywords (Christmas, Creature Feature, Body Horror, Surreal, Absurd, Satirical, Camp, So Bad It's Good, Neo-Noir, Road Movie, Slasher, Folk Horror).
 
 ## What it does
 
