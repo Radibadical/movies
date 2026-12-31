@@ -279,6 +279,63 @@ def _omdb_row(data: dict, headers: list[str]) -> list[str]:
     return row
 
 
+# TMDB keywords (exact, lowercase) that earn each tag. Only descriptive tags with
+# reliable keywords are listed; personal and mood tags stay manual.
+TMDB_TAG_KEYWORDS = {
+    "Christmas": {"christmas", "christmas eve", "christmas party", "santa claus", "christmas horror"},
+    "Creature Feature": {"creature", "animal horror"},
+    "Body Horror": {"body horror"},
+    "Surreal": {"surreal", "surrealism"},
+    "Absurd": {"farce", "farcical", "anarchic comedy"},
+    "Satirical": {"satire", "social satire", "political satire", "satirical"},
+    "Camp": {"campy"},
+    "So Bad It's Good": {"so bad it's good"},
+}
+
+
+def _tmdb_get(path: str, key: str, **params) -> dict:
+    """GET a TMDB v3 endpoint. `key` is a v3 API key or a v4 read-access token."""
+    headers = {}
+    if key.startswith("eyJ"):
+        headers["Authorization"] = f"Bearer {key}"
+    else:
+        params["api_key"] = key
+    resp = requests.get(f"https://api.themoviedb.org/3{path}", params=params, headers=headers, timeout=10)
+    resp.raise_for_status()
+    return resp.json()
+
+
+def _auto_tags(imdb_id: str) -> list[str]:
+    """Tags suggested by TMDB keywords. Returns [] on any problem so adding a movie never fails."""
+    key = os.environ.get("TMDB_API_KEY", "").strip()
+    if not key or not imdb_id:
+        return []
+    try:
+        found = _tmdb_get(f"/find/{imdb_id}", key, external_source="imdb_id").get("movie_results") or []
+        if not found:
+            return []
+        keywords = _tmdb_get(f"/movie/{found[0]['id']}/keywords", key).get("keywords", [])
+        names = {_norm_title(k["name"]) for k in keywords}
+    except Exception as err:
+        # Log the type only: the message can contain the request URL, API key included.
+        log.warning("TMDB tag lookup failed: %s", type(err).__name__)
+        return []
+    return [
+        VALID_TAGS_LOWER[tag.lower()]
+        for tag, words in TMDB_TAG_KEYWORDS.items()
+        if tag.lower() in VALID_TAGS_LOWER and names & {_norm_title(w) for w in words}
+    ]
+
+
+def _join_tags(*cells: str) -> str:
+    """Merge comma-separated tag cells, dropping repeats and using registered spellings."""
+    return _clean_tag_cell(", ".join(cells), {_norm_title(t): t for t in VALID_TAGS})
+
+
+def _auto_tag_note(tags: list[str]) -> str:
+    return f"Auto-tagged: {html(', '.join(tags))} (/untag to remove)." if tags else ""
+
+
 async def _fetch_omdb_safe(update: Update, title: str) -> dict | None:
     """Fetch from OMDb with user-facing error messages. Returns data or None."""
     try:
@@ -841,8 +898,10 @@ async def cmd_addwatch(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 return
 
     new_row = _omdb_row(data, headers)
+    auto: list[str] = []
     if "Tags" in col_index:
-        new_row[col_index["Tags"]] = tag
+        auto = _auto_tags(data.get("imdbID", ""))
+        new_row[col_index["Tags"]] = _join_tags(tag, *auto)
     if "Date Added" in col_index:
         new_row[col_index["Date Added"]] = datetime.date.today().isoformat()
     if note_text and "Notes" in col_index:
@@ -853,7 +912,8 @@ async def cmd_addwatch(update: Update, context: ContextTypes.DEFAULT_TYPE):
     tab_label = target_tab + (f" [{tag}]" if tag else "")
     suffix = " (with note)" if note_text else ""
     await update.message.reply_text(
-        f"Added <b>{html(canonical_title)}</b> ({html(data.get('Year', '?'))}) to {html(tab_label)}{html(suffix)}.",
+        f"Added <b>{html(canonical_title)}</b> ({html(data.get('Year', '?'))}) to {html(tab_label)}{html(suffix)}."
+        + (f"\n{_auto_tag_note(auto)}" if auto else ""),
         parse_mode="HTML",
     )
 
@@ -938,6 +998,10 @@ async def cmd_rank(update: Update, context: ContextTypes.DEFAULT_TYPE):
         for field, value in field_values.items():
             if field in col_index:
                 new_row[col_index[field]] = value
+        auto: list[str] = []
+        if "Tags" in col_index:
+            auto = _auto_tags(data.get("imdbID", ""))
+            new_row[col_index["Tags"]] = _join_tags(*auto)
 
         # Insert at correct sort position: numbered ranks first, then star
         # ratings desc + alpha — same scan /watched's new-movie path uses.
@@ -961,6 +1025,8 @@ async def cmd_rank(update: Update, context: ContextTypes.DEFAULT_TYPE):
         _append_log(ss, "Rank Changed", canonical, f"Movies: (new) → {sheet_value}")
 
         msg_lines = [f"Added <b>{html(canonical)}</b> to Movies: Rank → {html(sheet_value)}."]
+        if auto:
+            msg_lines.append(_auto_tag_note(auto))
         for bt in bumped:
             msg_lines.append(f"List full (200) — <b>{html(bt)}</b> moved to ★★★★★.")
         await update.message.reply_text("\n".join(msg_lines), parse_mode="HTML")
@@ -1103,6 +1169,7 @@ async def cmd_watched(update: Update, context: ContextTypes.DEFAULT_TYPE):
     title_lower = _norm_title(title)
     removed_from = []
     saved_row_data: dict = {}
+    imdb_id = ""  # set only when the movie comes fresh from OMDb
 
     for ws_name in watch_tabs:
         try:
@@ -1120,7 +1187,7 @@ async def cmd_watched(update: Update, context: ContextTypes.DEFAULT_TYPE):
             padded = row + [""] * max(0, len(headers) - len(row))
             if _norm_title(padded[col_index["Title"]]) == title_lower:
                 if not saved_row_data:
-                    for field in ["Title", "Year", "Director", "Country", "Genre", "IMDB Rating", "Metascore"]:
+                    for field in ["Title", "Year", "Director", "Country", "Genre", "IMDB Rating", "Metascore", "Tags"]:
                         if field in col_index:
                             saved_row_data[field] = padded[col_index[field]]
                 ws.delete_rows(i)
@@ -1138,6 +1205,7 @@ async def cmd_watched(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if not data:
             return
         canonical_title = data.get("Title", title)
+        imdb_id = data.get("imdbID", "")
         saved_row_data = {
             "Title": canonical_title,
             "Year": clean(data.get("Year", "")),
@@ -1183,6 +1251,12 @@ async def cmd_watched(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 if note_text and "Notes" in col_index:
                     target_ws.update_cell(existing_row_num, col_index["Notes"] + 1, note_text)
                     updates.append("note updated, previous saved" if note_saved else "note updated")
+                if saved_row_data.get("Tags") and "Tags" in col_index:
+                    old_tags = existing_padded[col_index["Tags"]]
+                    merged = _join_tags(old_tags, saved_row_data["Tags"])
+                    if merged != old_tags:
+                        target_ws.update_cell(existing_row_num, col_index["Tags"] + 1, merged)
+                        existing_padded[col_index["Tags"]] = merged
                 if tag_text and "Tags" in col_index:
                     existing_tags_val = existing_padded[col_index["Tags"]].strip() if col_index["Tags"] < len(existing_padded) else ""
                     existing_tags = [t.strip() for t in existing_tags_val.split(",") if t.strip()]
@@ -1213,8 +1287,10 @@ async def cmd_watched(update: Update, context: ContextTypes.DEFAULT_TYPE):
                         new_row[col_index[field]] = value
                 if note_text and "Notes" in col_index:
                     new_row[col_index["Notes"]] = note_text
-                if tag_text and "Tags" in col_index:
-                    new_row[col_index["Tags"]] = tag_text
+                auto: list[str] = []
+                if "Tags" in col_index:
+                    auto = _auto_tags(imdb_id)
+                    new_row[col_index["Tags"]] = _join_tags(saved_row_data.get("Tags", ""), tag_text, *auto)
                 if rank_value and "Rank" in col_index:
                     new_row[col_index["Rank"]] = rank_value
                 if "Last Watched" in col_index:
@@ -1246,6 +1322,8 @@ async def cmd_watched(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     parts_added.append("with note")
                 suffix = " (" + ", ".join(parts_added) + ")" if parts_added else ""
                 msg_lines.append(f"Added to <b>{html(target_sheet)}</b>{html(suffix)}.")
+                if auto:
+                    msg_lines.append(_auto_tag_note(auto))
                 for bt in bumped:
                     msg_lines.append(f"List full (200) — <b>{html(bt)}</b> moved to ★★★★★.")
                 from_label = ", ".join(removed_from) if removed_from else "OMDb"
