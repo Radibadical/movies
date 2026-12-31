@@ -163,7 +163,11 @@ VALID_TAGS: list[str] = []
 VALID_TAGS_LOWER: dict[str, str] = {}
 _rebuild_tag_lookup()
 
-HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+# Colours handed out to new tags, chosen to read well on the site's dark background.
+TAG_PALETTE = [
+    "#f472b6", "#818cf8", "#a3e635", "#facc15", "#38bdf8", "#e879f9",
+    "#34d399", "#fb7185", "#a78bfa", "#fdba74", "#5eead4", "#bef264",
+]
 
 TV_WATCH_TAB = "TV Watch List"
 
@@ -178,8 +182,7 @@ def _help_text() -> str:
         "/watched <code>&lt;title&gt; [| note [| rank [| tag]]]</code> — Move from Watch List to Movies; adds directly if not on Watch List\n\n"
         "/tag <code>&lt;title&gt; | &lt;tag&gt;</code> — Add a tag to a movie's Tags field (appends; comma-separated)\n\n"
         "/untag <code>&lt;title&gt; | &lt;tag&gt;</code> — Remove a tag from a movie's Tags field\n\n"
-        "/newtag <code>&lt;tag&gt; | &lt;vibe|style|category&gt; [| &lt;#hexcolor&gt;]</code> — Register a new tag "
-        "(Category tags need a hex color; Vibe/Style share one color per type)\n\n"
+        "/newtag <code>&lt;name&gt;</code> — Register a new tag (colour is picked for you)\n\n"
         "/addwatch <code>&lt;title&gt; [| tag]</code> — Add to Watch List; use <code>tv</code> as tag for TV Watch List\n"
         f"  Tags: {html(', '.join(VALID_TAGS))}\n\n"
         "/rank <code>&lt;title&gt; | &lt;rank&gt;</code> — Set rank in Movies (<code>42</code>, <code>4stars</code>, <code>4.5stars</code>)\n\n"
@@ -1913,22 +1916,22 @@ async def cmd_unqueue(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"Removed <b>{html(removed)}</b> from the Weekend Queue ({len(rows)} left).", parse_mode="HTML")
 
 
+def _next_tag_color() -> str:
+    """First palette colour no category tag uses yet; repeats once all are taken."""
+    used = {c.lower() for c in TAGS["category"].values()}
+    for color in TAG_PALETTE:
+        if color not in used:
+            return color
+    return TAG_PALETTE[len(TAGS["category"]) % len(TAG_PALETTE)]
+
+
 async def cmd_newtag(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """/newtag <tag> | <vibe|style|category> [| <#hexcolor>] — Register a new tag."""
-    text = " ".join(context.args).strip()
-    parts = [p.strip() for p in text.split("|")]
-    tag = parts[0] if parts and parts[0] else ""
-    tag_type = parts[1].lower() if len(parts) > 1 else ""
-    color = parts[2] if len(parts) > 2 else ""
+    """/newtag <name> — Register a new tag; its colour is picked automatically."""
+    tag = " ".join(context.args).strip()
 
-    usage = (
-        "Usage: /newtag <tag> | <vibe|style|category> [| <#hexcolor>]\n"
-        "Vibe and Style tags share one color each; Category tags need their own, "
-        "e.g. /newtag Halloween | category | #fb923c"
-    )
-
-    if not tag or tag_type not in ("vibe", "style", "category"):
-        await update.message.reply_text(usage)
+    # Commas separate tags in the sheet and pipes separate command arguments.
+    if not tag or "|" in tag or "," in tag:
+        await update.message.reply_text("Usage: /newtag <name>\ne.g. /newtag Creature Feature")
         return
 
     if tag.lower() in VALID_TAGS_LOWER:
@@ -1936,20 +1939,12 @@ async def cmd_newtag(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(f"'{html(canonical)}' is already a valid tag.", parse_mode="HTML")
         return
 
-    if tag_type == "category":
-        if not HEX_COLOR_RE.match(color):
-            await update.message.reply_text(usage)
-            return
-        TAGS["category"][tag] = color
-    else:
-        TAGS[tag_type].append(tag)
-
+    TAGS["category"][tag] = _next_tag_color()
     _save_tags()
     _rebuild_tag_lookup()
 
-    color_note = f" ({html(color)})" if tag_type == "category" else ""
     await update.message.reply_text(
-        f"Added {tag_type} tag <b>{html(tag)}</b>{color_note}. Current tags: {html(', '.join(VALID_TAGS))}",
+        f"Added tag <b>{html(tag)}</b>. Current tags: {html(', '.join(VALID_TAGS))}",
         parse_mode="HTML",
     )
 
