@@ -155,7 +155,7 @@ that doesn't show up in the menu.
 | `/reorder` | Physically re-sort the Movies sheet by Rank; use after manual edits made directly in Google Sheets, which change history_trigger.gs logs but don't move the row |
 | `/tag <title> | <tag>` | Append a tag to a movie's Tags field across all sheets where it appears |
 | `/untag <title> | <tag>` | Remove a tag from a movie's Tags field across all sheets where it appears (case-insensitive match) |
-| `/newtag <tag> | <vibe\|style\|category> [| <#hexcolor>]` | Register a new tag with a type (persisted to `tags.json`); `category` tags require a hex color, `vibe`/`style` share one color per type |
+| `/newtag <name>` | Register a new tag (persisted to `tags.json` as a `category` tag with a color picked from `TAG_PALETTE`; no type or hex to type, #64) |
 | `/note <title> | <note text>` | Add/update Notes field; the previous note is saved to History first |
 | `/notehistory <title>` | Show a movie's current note and every earlier version (newest replaced first) |
 | `/rankhistory <title>` | Show a movie's current rank and every rank change from History, newest first |
@@ -617,7 +617,7 @@ the sheet stays the source of truth and you upload the files by hand.
 The Notes column holds personal reviews, which can contain spoilers, so the site never
 renders note text directly. `reviewBlock(note)` wraps it in a native
 `<details class="review">` ("▸ Show review (may contain spoilers)"), collapsed by default,
-and is used in all four places notes appear: main table (`.col-notes.poster-notes`), phone
+`.review` is capped at `70ch` so long reviews stay readable on wide screens (#63). It is used in all four places notes appear: main table (`.col-notes.poster-notes`), phone
 cards and the Recently Watched table and cards (`.card-review`). Any new place that shows a
 note must go through `reviewBlock()`. Collapsed state isn't remembered across re-renders
 (tab switch, search) — that's intentional, so spoilers stay buried. Search still matches
