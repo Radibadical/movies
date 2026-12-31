@@ -290,6 +290,10 @@ TMDB_TAG_KEYWORDS = {
     "Satirical": {"satire", "social satire", "political satire", "satirical"},
     "Camp": {"campy"},
     "So Bad It's Good": {"so bad it's good"},
+    "Neo-Noir": {"neo-noir"},
+    "Road Movie": {"road trip", "road movie"},
+    "Slasher": {"slasher"},
+    "Folk Horror": {"folk horror"},
 }
 
 
